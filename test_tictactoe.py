@@ -144,5 +144,60 @@ class TestCheckGameResult(unittest.TestCase):
         self.assertEqual(tictactoe.check_game_result(board), "draw")
 
 
+class TestValidateMode(unittest.TestCase):
+    """Тесты выбора режима игры."""
+
+    def test_mode_1_is_valid(self):
+        """Режим '1' (игра вдвоём) возвращает число 1."""
+        self.assertEqual(tictactoe.validate_mode("1"), 1)
+
+    def test_mode_2_is_valid(self):
+        """Режим '2' (игра против компьютера) возвращает число 2."""
+        self.assertEqual(tictactoe.validate_mode("2"), 2)
+
+    def test_mode_with_spaces_is_valid(self):
+        """Пробелы вокруг цифры не мешают выбрать режим."""
+        self.assertEqual(tictactoe.validate_mode(" 2 "), 2)
+
+    def test_invalid_modes_are_rejected(self):
+        """Буквы, пустая строка и числа кроме 1 и 2 отклоняются."""
+        for bad_mode in ["0", "3", "10", "-1", "abc", "", "   ", "1.5"]:
+            with self.subTest(bad_mode=bad_mode):
+                with self.assertRaises(ValueError):
+                    tictactoe.validate_mode(bad_mode)
+
+
+class TestComputerMove(unittest.TestCase):
+    """Тесты хода компьютера (символ O в случайную свободную клетку)."""
+
+    def test_computer_move_places_o_in_only_free_cell(self):
+        """Если свободна одна клетка, компьютер обязан походить в неё."""
+        board = list("XOXXOOO X")
+        index = tictactoe.computer_move(board)
+        self.assertEqual(index, 7)
+        self.assertEqual(board[7], "O")
+        # Остальные клетки не должны измениться.
+        self.assertEqual(board, list("XOXXOOOOX"))
+
+    def test_computer_move_chooses_random_free_cell(self):
+        """Компьютер ставит O только в одну из свободных клеток."""
+        board = tictactoe.create_board()
+        board[0] = "X"  # клетка 1 занята игроком
+        free_cells = [i for i in range(9) if board[i] == " "]
+        index = tictactoe.computer_move(board)
+        self.assertIn(index, free_cells)
+        self.assertEqual(board[index], "O")
+        self.assertEqual(board[0], "X")
+        # На поле должна появиться ровно одна новая буква O.
+        self.assertEqual(board.count("O"), 1)
+        self.assertEqual(board.count("X"), 1)
+
+    def test_computer_move_on_full_board_raises(self):
+        """Если свободных клеток нет, ход компьютера невозможен."""
+        board = list("XOXXOOOXX")
+        with self.assertRaises(ValueError):
+            tictactoe.computer_move(board)
+
+
 if __name__ == "__main__":
     unittest.main()
